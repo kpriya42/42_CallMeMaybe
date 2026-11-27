@@ -1,5 +1,6 @@
 GOINFRE := /goinfre/$(USER)
 
+ifneq ($(wildcard /goinfre),)
 export UV_CACHE_DIR := $(GOINFRE)/.cache/uv
 export UV_PROJECT_ENVIRONMENT := $(GOINFRE)/.venvs/callmemaybe
 export HF_HOME := $(GOINFRE)/.cache/huggingface
@@ -7,7 +8,10 @@ export MYPY_CACHE_DIR := $(GOINFRE)/.cache/mypy
 export TMPDIR := $(GOINFRE)/tmp
 unexport VIRTUAL_ENV
 $(shell mkdir -p $(TMPDIR))
+endif
 
+MYPY_CACHE_DIR ?= .mypy_cache
+unexport VIRTUAL_ENV
 .PHONY: install run debug clean lint lint-strict
 
 install:
@@ -24,6 +28,7 @@ clean:
 	find . -type d -name ".mypy_cache" -exec rm -rf {} +
 	find . -type d -name ".pytest_cache" -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
+	rm -rf $(MYPY_CACHE_DIR)
 
 lint:
 	uv run flake8 . --exclude=.venv,llm_sdk
