@@ -1,0 +1,20 @@
+[project]
+name = "42-Call-Me-Maybe"
+version = "0.1.0"
+description = "An Introduction to Function Calling in LLMs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0.0",
+    "transformers>=4.40.0",
+    "huggingface-hub>=0.20.0",
+	"numpy",
+	"pydantic>=2",
+	"typing-extensions"
+]
+
+[dependency-groups]
+dev = [
+    "flake8>=7.3.0",
+    "mypy>=2.3.1",
+]
