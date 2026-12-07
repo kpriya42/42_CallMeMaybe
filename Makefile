@@ -1,4 +1,4 @@
-GOINFRE := /goinfre/$(USER)
+GOINFRE := $(HOME)/goinfre/$(USER)
 
 ifneq ($(wildcard /goinfre),)
 export UV_CACHE_DIR := $(GOINFRE)/.cache/uv
@@ -28,7 +28,8 @@ clean:
 	find . -type d -name ".mypy_cache" -exec rm -rf {} +
 	find . -type d -name ".pytest_cache" -exec rm -rf {} +
 	find . -type f -name "*.pyc" -delete
-	rm -rf $(MYPY_CACHE_DIR)
+	rm -rf $(GOINFRE)
+
 
 lint:
 	uv run flake8 . --exclude=.venv,llm_sdk
