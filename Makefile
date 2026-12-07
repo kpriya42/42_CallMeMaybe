@@ -18,7 +18,7 @@ install:
 	uv sync
 
 run:
-	uv run python -m src
+	uv run python test_llm.py
 
 debug:
 	uv run python -m pdb src

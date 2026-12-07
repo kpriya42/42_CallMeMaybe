@@ -1,6 +1,7 @@
 import sys
 from .parser_args import parse_args
 from .load_input import load_func_defs, load_func_calling
+#from llm_sdk.llm_sdk import Small_LLM_Model
 
 
 def main() -> None:
@@ -11,9 +12,9 @@ def main() -> None:
     print(f"Loaded {len(prompts)} prompts and {len(functions)} function \
             definitions from input files")
 
-    
+    #model = Small_LLM_Model()
 
-    
+
 if __name__ == "__main__":
     try:
         main()
