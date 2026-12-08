@@ -1,7 +1,8 @@
 import sys
 from .parser_args import parse_args
-from .load_input import load_func_defs, load_func_calling
-#from llm_sdk.llm_sdk import Small_LLM_Model
+from .load_store import load_func_defs, load_func_calling
+from .models import FuncCallResult
+from llm_sdk.llm_sdk import Small_LLM_Model
 
 
 def main() -> None:
@@ -9,10 +10,19 @@ def main() -> None:
 
     prompts = load_func_calling(args.input)
     functions = load_func_defs(args.functions_definition)
-    print(f"Loaded {len(prompts)} prompts and {len(functions)} function \
-            definitions from input files")
+    print(f"Loaded {len(prompts)} prompts and {len(functions)} function"
+          f"definitions from input files")
 
-    #model = Small_LLM_Model()
+    model = Small_LLM_Model()
+    
+    results: list[FuncCallResult] = []
+
+    for item in prompts:
+        function = get_function_name(model)
+        params = get_parameters(model)
+        results.append(FuncCallResult(prompt=item.prompt,
+                                      name=function.name,
+                                      parameters=params))
 
 
 if __name__ == "__main__":

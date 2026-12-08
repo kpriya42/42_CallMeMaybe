@@ -2,7 +2,7 @@
 import json
 from typing import Any
 from pathlib import Path
-from models import FunctionDefinition, FuncCallResult, FunctionCalling
+from .models import FunctionDefinition, FuncCallResult, FunctionCalling
 from pydantic import ValidationError
 
 
@@ -51,3 +51,13 @@ def load_func_defs(path: Path) -> list[FunctionDefinition]:
     except ValidationError as error:
         raise ValueError(f"Invalid function definition "
                          f"in {path}: {error}") from None
+
+
+def store_results(results: list[FuncCallResult], path: Path) -> None:
+    try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump([result.model_dump() for result in results], file,
+                      indent=2,  ensure_ascii=False)
+    except OSError as err:
+        raise ValueError(f"Cannot write output in {path}: {err}") from None
