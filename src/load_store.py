@@ -54,10 +54,13 @@ def load_func_defs(path: Path) -> list[FunctionDefinition]:
 
 
 def store_results(results: list[FuncCallResult], path: Path) -> None:
+    data = [result.model_dump() for result in results]
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as file:
-            json.dump([result.model_dump() for result in results], file,
-                      indent=2,  ensure_ascii=False)
+            json.dump(data,
+                      file,
+                      indent=2,
+                      ensure_ascii=False)
     except OSError as err:
         raise ValueError(f"Cannot write output in {path}: {err}") from None
