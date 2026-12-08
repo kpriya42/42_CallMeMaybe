@@ -25,11 +25,11 @@ def load_func_calling(path: Path) -> list[FunctionCalling]:
     if not data:
         raise ValueError(f"No prompts are defined in {path}")
     try:
-        results = []
+        loaded_results = []
         for item in data:
             validated = FunctionCalling.model_validate(item)
-            results.append(validated)
-        return results
+            loaded_results.append(validated)
+        return loaded_results
     except ValidationError as error:
         raise ValueError(f"Invalid prompt in {path}: {error}") from None
 
@@ -43,11 +43,11 @@ def load_func_defs(path: Path) -> list[FunctionDefinition]:
         raise ValueError(f"No functions are defined in {path}")
 
     try:
-        results = []
+        loaded_results = []
         for item in data:
             validated = FunctionDefinition.model_validate(item)
-            results.append(validated)
-        return results
+            loaded_results.append(validated)
+        return loaded_results
     except ValidationError as error:
         raise ValueError(f"Invalid function definition "
                          f"in {path}: {error}") from None
