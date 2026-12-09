@@ -8,30 +8,39 @@ from pydantic import ValidationError
 
 def load_json(path: Path) -> Any:
     try:
-        with open(path, encoding="utf-8") as file:
+        with open(path, encoding="utf-8-sig") as file:
             return json.load(file)
+    except UnicodeDecodeError:
+        raise ValueError(f"{path} is not valid UTF-8") from None
     except json.JSONDecodeError as error:
-        raise ValueError(f"Invalid JSON in {path} (line {error.lineno})")
+        raise ValueError(
+            f"Invalid JSON in {path} "
+            f"(line {error.lineno}, col {error.colno}): {error.msg}") from None
     except FileNotFoundError:
-        raise ValueError(f"File not found: {path}")
-    except OSError:
-        raise ValueError(f"Cannot read {path}")
+        raise ValueError(f"File not found: {path}") from None
+    except IsADirectoryError:
+        raise ValueError(f"{path} is a directory, not a file") from None
+    except PermissionError:
+        raise ValueError(f"Permission denied reading {path}") from None
+    except OSError as error:
+        raise ValueError(f"Cannot read {path}: {error}") from None
 
 
 def load_func_calling(path: Path) -> list[FunctionCalling]:
     data = load_json(path)
+
     if not isinstance(data, list):
-        raise ValueError(f"{path} must contain prompt in JSON format")
+        raise ValueError(f"{path} must contain a JSON array of prompts")
     if not data:
         raise ValueError(f"No prompts are defined in {path}")
-    try:
-        loaded_results = []
-        for item in data:
-            validated = FunctionCalling.model_validate(item)
-            loaded_results.append(validated)
-        return loaded_results
-    except ValidationError as error:
-        raise ValueError(f"Invalid prompt in {path}: {error}") from None
+    results = []
+    for index, item in enumerate(data):
+        try:
+            results.append(FunctionCalling.model_validate(item))
+        except ValidationError as error:
+            raise ValueError(
+                f"Invalid prompt #{index} in {path}: {error}") from None
+    return results
 
 
 def load_func_defs(path: Path) -> list[FunctionDefinition]:
@@ -42,15 +51,15 @@ def load_func_defs(path: Path) -> list[FunctionDefinition]:
     if not data:
         raise ValueError(f"No functions are defined in {path}")
 
-    try:
-        loaded_results = []
-        for item in data:
-            validated = FunctionDefinition.model_validate(item)
-            loaded_results.append(validated)
-        return loaded_results
-    except ValidationError as error:
-        raise ValueError(f"Invalid function definition "
-                         f"in {path}: {error}") from None
+    results = []
+    for index, item in enumerate(data):
+        try:
+            results.append(FunctionDefinition.model_validate(item))
+        except ValidationError as error:
+            raise ValueError(
+                f"Invalid function definition #{index} in {path}: {error}"
+            ) from None
+    return results
 
 
 def store_results(results: list[FuncCallResult], path: Path) -> None:
