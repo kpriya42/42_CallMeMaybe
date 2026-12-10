@@ -51,14 +51,21 @@ def load_func_defs(path: Path) -> list[FunctionDefinition]:
     if not data:
         raise ValueError(f"No functions are defined in {path}")
 
-    results = []
-    for index, item in enumerate(data):
+    results: list[FunctionDefinition] = []
+    already_seen: set[str] = set()
+    for index, item in enumerate(data, start=1):
         try:
-            results.append(FunctionDefinition.model_validate(item))
+            func = FunctionDefinition.model_validate(item)
         except ValidationError as error:
             raise ValueError(
                 f"Invalid function definition #{index} in {path}: {error}"
             ) from None
+        if func.name in already_seen:
+            raise ValueError(
+                f"Duplicate function name '{func.name}' "
+                f"(definition #{index}) in {path}") from None
+        already_seen.add(func.name)
+        results.append(func)
     return results
 
 
