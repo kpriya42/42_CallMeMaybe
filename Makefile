@@ -1,4 +1,5 @@
 GOINFRE := $(HOME)/goinfre/$(USER)
+ARGS ?=
 
 ifneq ($(wildcard /goinfre),)
 export UV_CACHE_DIR := $(GOINFRE)/.cache/uv
@@ -18,10 +19,10 @@ install:
 	uv sync
 
 run:
-	uv run python test_llm.py
+	uv run python -m src $(ARGS)
 
 debug:
-	uv run python -m pdb src
+	uv run python -m pdb src $(ARGS)
 
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
