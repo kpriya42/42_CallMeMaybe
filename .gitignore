@@ -6,3 +6,4 @@ data/output/*
 moulinette/
 llm_sdk/llm_sdk/__pycache__/
 uv.lock
+*/__pycache__/
