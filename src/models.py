@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Any
+# from typing import Any
 
 
 class FunctionCalling(BaseModel):
@@ -20,5 +20,5 @@ class FunctionDefinition(BaseModel):
 class FuncCallResult(BaseModel):
     prompt: str
     name: str
-    #parameters: dict[str, float | int | str | bool]
-    parameters: dict[str, Any]
+    parameters: dict[str, float | int | str | bool]
+    # parameters: dict[str, Any]

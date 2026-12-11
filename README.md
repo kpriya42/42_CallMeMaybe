@@ -13,3 +13,8 @@
 # Instructions
 
 # Resources
+
+[Qwen3-0.6B](https://huggingface.co/Qwen/Qwen3-0.6B)
+[The 4 Things Qwen-3’s Chat Template Teaches Us](https://huggingface.co/blog/qwen-3-chat-template-deep-dive)
+[ChatML - Hugging Face](https://huggingface.co/learn/llm-course/chapter11/2)
+[Chat Template](https://zayunsna.github.io/tips/2026-10-27-chat_template/)
