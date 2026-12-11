@@ -3,7 +3,7 @@ from .parser_args import parse_args
 from .load_store import load_func_defs, load_func_calling, store_results
 from .models import FuncCallResult
 from .builder import build_vocab, build_context
-from .generator import choose_function_name
+from .generator import choose_function_name, get_parameters
 from llm_sdk.llm_sdk import Small_LLM_Model
 
 
@@ -42,8 +42,8 @@ def main() -> None:
             context = build_context(item.prompt, functions)
             function = choose_function_name(model, vocab, context, functions)
             # for now to test the function name
-            params: dict[str, float | int | str | bool] = {}
-            # params = get_parameters(model)
+            # params: dict[str, float | int | str | bool] = {}
+            params = get_parameters(model, vocab, context, function)
             results.append(FuncCallResult(prompt=item.prompt,
                                           name=function.name,
                                           parameters=params))
