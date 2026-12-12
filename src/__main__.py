@@ -13,11 +13,15 @@ def main() -> None:
     try:
         prompts = load_func_calling(args.input)
         print(f"Loaded {len(prompts)} prompts")
+        if not prompts:
+            raise ValueError("No prompts available.")
         # for item in prompts:
         #    print(f"Prompt: {item.prompt}")
 
         functions = load_func_defs(args.functions_definition)
         print(f"\nLoaded {len(functions)} function definitions")
+        if not functions:
+            raise ValueError("No functions available.")
         # for f in functions:
         #    print(f"Function: {f.name}")
 
@@ -37,12 +41,11 @@ def main() -> None:
         sys.exit(1)
 
     results: list[FuncCallResult] = []
+
     for item in prompts:
         try:
             context = build_context(item.prompt, functions)
             function = choose_function_name(model, vocab, context, functions)
-            # for now to test the function name
-            # params: dict[str, float | int | str | bool] = {}
             params = get_parameters(model, vocab, context, function)
             results.append(FuncCallResult(prompt=item.prompt,
                                           name=function.name,
