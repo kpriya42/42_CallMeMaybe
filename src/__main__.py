@@ -45,8 +45,11 @@ def main() -> None:
     for item in prompts:
         try:
             context = build_context(item.prompt, functions)
-            function = choose_function_name(model, vocab, context, functions)
-            params = get_parameters(model, vocab, context, function)
+            input_ids: list[int] = model.encode(context)[0].tolist()
+            function = choose_function_name(model, vocab, input_ids, functions)
+            
+            input_ids += model.encode(', "parameters": {')[0].tolist()
+            params = get_parameters(model, context, vocab, function)
             results.append(FuncCallResult(prompt=item.prompt,
                                           name=function.name,
                                           parameters=params))

@@ -16,7 +16,7 @@ def pick_best_token(logits: list[float], allowed: list[int]) -> int:
 
 def choose_function_name(
         model: Small_LLM_Model,
-        vocab: dict[int, str], context: str,
+        vocab: dict[int, str], input_ids: list[int],
         functions: list[FunctionDefinition]) -> FunctionDefinition:
 
     """
@@ -33,7 +33,6 @@ def choose_function_name(
     candidates: dict[int, str] = {tid: s for tid, s in vocab.items()
                                   if s and any(s in t for t in targets)}
 
-    input_ids: list[int] = model.encode(context)[0].tolist()
     generated: str = ""
     while generated not in targets:
         # if any of the targets starts with generated string + candidate's text
@@ -53,12 +52,13 @@ def choose_function_name(
 
 
 def get_parameters(
-        model: Small_LLM_Model,
-        vocab: dict[int, str], context: str,
+        model: Small_LLM_Model, context: str,
+        vocab: dict[int, str], 
         function: FunctionDefinition) -> dict[str, Any]:
 
     """
     Get the parameters for the given function based on the context.
 
     """
+
     
