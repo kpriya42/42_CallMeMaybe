@@ -13,17 +13,17 @@ def build_vocab(model: Small_LLM_Model) -> dict[int, str]:
         dict[int, str]: A dictionary mapping token IDs to their corresponding
         decoded text.
     """
-    # with open(model.get_path_to_vocab_file(), encoding="utf-8") as f:
-    #    ids = sorted(set(json.load(f).values()))
-    # return {tid: model.decode([tid]) for tid in ids}
     with open(model.get_path_to_vocab_file(), encoding="utf-8") as f:
-        vocalubary = json.load(f)
-    vocab: dict[int, str] = {}
-    for token_id in vocalubary.values():
-        decoded_text = model.decode([token_id])
-        if decoded_text:
-            vocab[token_id] = decoded_text
-    return vocab
+       ids = sorted(set(json.load(f).values()))
+    return {tid: model.decode([tid]) for tid in ids}
+    # with open(model.get_path_to_vocab_file(), encoding="utf-8") as f:
+    #     vocalubary = json.load(f)
+    # vocab: dict[int, str] = {}
+    # for token_id in vocalubary.values():
+    #     decoded_text = model.decode([token_id])
+    #     if decoded_text:
+    #         vocab[token_id] = decoded_text
+    # return vocab
 
 
 def build_context(prompt: str, functions: list[FunctionDefinition]) -> str:
