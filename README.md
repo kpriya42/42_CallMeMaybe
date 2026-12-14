@@ -130,7 +130,6 @@ The example inputs produce the following array.
    even if a token from outside that set scores higher. Once only one name
    remains, the generator appends the rest of it. This guarantees that the
    selected function exists, though it may still be wrong for the request.
-
 4. **Fill the arguments.** `get_parameters()` visits the schema in declaration
    order. It supplies each key and separator, obtains a value using the rules
    below, then adds the completed argument to the model context. Later values
@@ -173,8 +172,8 @@ the regex `\bcat\b`, which leaves “catalog” unchanged.
 
 ## Performance analysis
 
-A timed run with a cached Qwen3-0.6B model, four OpenMP threads, five function
-definitions and 11 prompts finished in **49 seconds**, below the five-minute
+A timed run with a cached Qwen3-0.6B model, four OpenMP threads, six function
+definitions and 11 prompts finished in about 1 minute 45 seconds, below the five-minute
 target. This measurement excludes dependency installation and the initial
 model download. Hardware, context length and generated string length affect
 runtime.
@@ -218,6 +217,7 @@ It accepts the same `ARGS` overrides as `make run`.
 
 ## Resources
 
+- [How LLMs work](https://youtu.be/nYiP5mZC1Zw?si=GAyNAEiB74nhEiu2)
 - [Qwen3-0.6B model card](https://huggingface.co/Qwen/Qwen3-0.6B)
 - [The 4 Things Qwen-3’s Chat Template Teaches Us](https://huggingface.co/blog/qwen-3-chat-template-deep-dive)
 - [ChatML and chat templates in the Hugging Face course](https://huggingface.co/learn/llm-course/chapter11/2)
@@ -227,8 +227,11 @@ It accepts the same `ARGS` overrides as `make run`.
 
 ### AI usage
 
+Claude chat AI was used to understand the subject and terminologies like hugging face, 
+tensor, vocabulary, tokenization and BPE. It was also used to plan the work flow 
+of the project, fix implementation errors and optimize code.
+
 OpenAI Codex helped implement parameter extraction and optimize function
-selection in `src/generator.py`, pass the original prompt from `src/__main__.py`,
-and configure the Makefile's thread default. It also helped restore the
-addition definition, time the 11-prompt run, check output values and types,
-run static checks and write this README.
+selection in `src/generator.py`, and configure the Makefile's thread default.
+It also helped restore the addition definition, time the 11-prompt run,
+check output values and types, run static checks and write this README.
