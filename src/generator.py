@@ -1,3 +1,6 @@
+import json
+import math
+import re
 from typing import Any
 
 from llm_sdk.llm_sdk import Small_LLM_Model
@@ -16,49 +19,31 @@ def pick_best_token(logits: list[float], allowed: list[int]) -> int:
 
 def choose_function_name(
         model: Small_LLM_Model,
-        vocab: dict[int, str], input_ids: list[int],
+        input_ids: list[int],
         functions: list[FunctionDefinition]) -> FunctionDefinition:
 
     """
     Choose the best function name based on the given context and
     function definitions.
     """
-    by_name = {f.name: f for f in functions}
-    # solves the case where one function name is a prefix of another.
-    # The loop keeps generating tokens until generated equals one of them
-    # fn_add, fn_add_numbers -> targets = ['fn_add"', 'fn_add_numbers"']
-    targets: list[str] = [name + '"' for name in by_name]
-    # a pre-filtered shortlist of token_ids whose token's text is a substing
-    # of any target
-    candidates: dict[int, str] = {tid: s for tid, s in vocab.items()
-                                  if s and any(s in t for t in targets)}
-
-    generated: str = ""
-    while generated not in targets:
-        # if any of the targets starts with generated string + candidate's text
-        # then that candidate's token_id is allowed
-        allowed: list[int] = [tid
-                              for tid, s in candidates.items()
-                              if any(t.startswith(generated + s)
-                                     for t in targets)]
-        if not allowed:
-            raise ValueError("No valid token while choosing function name")
-        logits: list[float] = model.get_logits_from_input_ids(input_ids)
-        best: int = pick_best_token(logits, allowed)
-        generated += candidates[best]
+    # Include the closing quote so names can be prefixes of other names.
+    choices = {f.name: model.encode(json.dumps(f.name)[1:])[0].tolist()
+               for f in functions}
+    position = 0
+    while choices:
+        allowed = list(dict.fromkeys(ids[position]
+                                     for ids in choices.values()))
+        if len(allowed) == 1:
+            best = allowed[0]
+        else:
+            scores = model.get_logits_from_input_ids(input_ids)
+            best = pick_best_token(scores, allowed)
         input_ids.append(best)
-    # remove the trailing '"' from the generated string
-    return by_name[generated[:-1]]
-
-
-def get_parameters(
-        model: Small_LLM_Model, context: str,
-        vocab: dict[int, str], 
-        function: FunctionDefinition) -> dict[str, Any]:
-
-    """
-    Get the parameters for the given function based on the context.
-
-    """
-
-    
+        choices = {name: ids for name, ids in choices.items()
+                   if ids[position] == best}
+        position += 1
+        if len(choices) == 1:
+            name, ids = next(iter(choices.items()))
+            input_ids.extend(ids[position:])
+            return next(f for f in functions if f.name == name)
+    raise ValueError("No functions available")

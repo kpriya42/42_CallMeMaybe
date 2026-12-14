@@ -46,10 +46,11 @@ def main() -> None:
         try:
             context = build_context(item.prompt, functions)
             input_ids: list[int] = model.encode(context)[0].tolist()
-            function = choose_function_name(model, vocab, input_ids, functions)
-            
+            function = choose_function_name(model, input_ids, functions)
+
             input_ids += model.encode(', "parameters": {')[0].tolist()
-            params = get_parameters(model, context, vocab, function)
+            params = get_parameters(model, vocab, input_ids, function,
+                                    item.prompt)
             results.append(FuncCallResult(prompt=item.prompt,
                                           name=function.name,
                                           parameters=params))

@@ -14,7 +14,7 @@ def build_vocab(model: Small_LLM_Model) -> dict[int, str]:
         decoded text.
     """
     with open(model.get_path_to_vocab_file(), encoding="utf-8") as f:
-       ids = sorted(set(json.load(f).values()))
+        ids = sorted(set(json.load(f).values()))
     return {tid: model.decode([tid]) for tid in ids}
     # with open(model.get_path_to_vocab_file(), encoding="utf-8") as f:
     #     vocalubary = json.load(f)
