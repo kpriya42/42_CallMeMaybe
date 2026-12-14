@@ -35,7 +35,6 @@ def main() -> None:
         # print(len(vocab))
         # print(repr(vocab[model.encode(" the")[0][0].item()]))
         # expected output ' the' with the leading space
-
     except Exception as error:
         print(f"Error while loading the model: {error}", file=sys.stderr)
         sys.exit(1)
@@ -58,7 +57,11 @@ def main() -> None:
             print(f"Error while processing prompt '{item.prompt}': "
                   f"{error}", file=sys.stderr)
             continue
-    store_results(results, args.output)
+
+    try:
+        store_results(results, args.output)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
 
 
 if __name__ == "__main__":
