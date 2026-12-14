@@ -2,10 +2,9 @@
 *.txt
 *.pdf
 test_llm.py
-data/*
+data/output/*
 data_orig/*
 data_mouli/*
 moulinette/
 llm_sdk/llm_sdk/__pycache__/
-uv.lock
 */__pycache__/
