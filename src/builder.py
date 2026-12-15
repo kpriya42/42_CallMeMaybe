@@ -5,13 +5,13 @@ from .models import FunctionDefinition
 
 def build_vocab(model: Small_LLM_Model) -> dict[int, str]:
     """
-    Build a vocabulary mapping from the given model.
+    Look up the text represented by each token in the model's vocabulary.
 
     Args:
-        model: The model from which to extract the vocabulary.
+        model: The model that provides the vocabulary file and decoder.
+
     Returns:
-        dict[int, str]: A dictionary mapping token IDs to their corresponding
-        decoded text.
+        A dictionary mapping each token ID to its decoded text.
     """
     with open(model.get_path_to_vocab_file(), encoding="utf-8") as f:
         ids = sorted(set(json.load(f).values()))
@@ -28,14 +28,16 @@ def build_vocab(model: Small_LLM_Model) -> dict[int, str]:
 
 def build_context(prompt: str, functions: list[FunctionDefinition]) -> str:
     """
-    Build a context string for the given prompt and function definitions.
+    Prepare the conversation that guides function selection.
 
     Args:
-        prompt (str): The prompt string.
-        functions (list[FunctionDefinition]): A list of function definitions.
+        prompt: The user's request.
+        functions: Available functions and their parameter definitions.
 
     Returns:
-        str: A context string that includes the prompt and function definitions
+        The instructions, function descriptions and request formatted as
+        chat messages. The response ends at the opening quote of the
+        function name so the model can continue from there.
     """
 
     tools = "\n".join(

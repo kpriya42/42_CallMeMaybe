@@ -2,6 +2,13 @@ import argparse
 
 
 def parse_args() -> argparse.Namespace:
+    """
+    Read the file paths supplied on the command line.
+
+    Returns:
+        A namespace with functions_definition, input and output paths.
+        Omitted options use the default paths under data/.
+    """
     parser = argparse.ArgumentParser(
         description="Translate prompt into function calls.")
 

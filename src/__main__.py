@@ -8,6 +8,12 @@ from llm_sdk.llm_sdk import Small_LLM_Model
 
 
 def main() -> None:
+    """
+    Read the inputs, generate function calls and save them as JSON.
+
+    Load the model once for all prompts. If a prompt fails, report the
+    error and continue with the remaining prompts.
+    """
     args = parse_args()
 
     try:

@@ -7,6 +7,18 @@ from pydantic import ValidationError
 
 
 def load_json(path: Path) -> Any:
+    """
+    Read a UTF-8 JSON file, allowing an optional byte order mark.
+
+    Args:
+        path: Location of the JSON file.
+
+    Returns:
+        The Python value represented by the JSON document.
+
+    Raises:
+        ValueError: If the file cannot be read or contains invalid JSON.
+    """
     try:
         with open(path, encoding="utf-8-sig") as file:
             return json.load(file)
@@ -27,6 +39,18 @@ def load_json(path: Path) -> Any:
 
 
 def load_func_calling(path: Path) -> list[FunctionCalling]:
+    """
+    Load and validate the user's prompts.
+
+    Args:
+        path: JSON file containing a non-empty array of prompt objects.
+
+    Returns:
+        Validated prompts in their original order.
+
+    Raises:
+        ValueError: If the file cannot be read or the prompt data is invalid.
+    """
     data = load_json(path)
 
     if not isinstance(data, list):
@@ -44,6 +68,19 @@ def load_func_calling(path: Path) -> list[FunctionCalling]:
 
 
 def load_func_defs(path: Path) -> list[FunctionDefinition]:
+    """
+    Load the functions available to the model.
+
+    Args:
+        path: JSON file containing a non-empty array of function definitions.
+
+    Returns:
+        Validated function definitions in file order.
+
+    Raises:
+        ValueError: If the file cannot be read, a definition is invalid,
+            the array is empty or two functions share a name.
+    """
     data = load_json(path)
 
     if not isinstance(data, list):
@@ -70,6 +107,16 @@ def load_func_defs(path: Path) -> list[FunctionDefinition]:
 
 
 def store_results(results: list[FuncCallResult], path: Path) -> None:
+    """
+    Write the generated calls as a JSON array, replacing any existing file.
+
+    Args:
+        results: Function calls in the order they should appear.
+        path: Output file path. Missing parent directories are created.
+
+    Raises:
+        ValueError: If the directory or file cannot be written.
+    """
     data = [result.model_dump() for result in results]
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)

@@ -9,7 +9,14 @@ from .models import FunctionDefinition
 
 def _pick_best_token(logits: list[float], allowed: list[int]) -> int:
     """
-    Pick the best token from the allowed list based on the logits.
+    Return the allowed token ID with the highest score.
+
+    Args:
+        logits: The model's next-token scores, indexed by token ID.
+        allowed: Token IDs that can be chosen at this step.
+
+    Raises:
+        ValueError: If no token IDs are allowed.
     """
     # Only look at the scores of the ids in allowed and pick the highest
     # This is the "constraint": the model can never choose a token that
@@ -19,7 +26,19 @@ def _pick_best_token(logits: list[float], allowed: list[int]) -> int:
 
 def _generate_string(model: Small_LLM_Model, vocab: dict[int, str],
                      ids: list[int]) -> str:
-    """Decode content up to the first unescaped closing quote."""
+    """
+    Generate a string argument one token at a time.
+
+    Args:
+        model: The model that scores and decodes tokens.
+        vocab: Mapping of available token IDs to text.
+        ids: Conversation tokens up to and including the opening quote.
+
+    Returns:
+        Text up to the first unescaped closing quote or the 128-token
+        limit. If JSON decoding fails, keep the original text so that
+        backslashes in regular expressions are preserved.
+    """
     allowed = list(vocab)
     tokens: list[int] = []
     for _ in range(128):
@@ -27,11 +46,18 @@ def _generate_string(model: Small_LLM_Model, vocab: dict[int, str],
         best = _pick_best_token(scores, allowed)
         tokens.append(best)
         content = model.decode(tokens)
+        # Previous character must not be a backslash
+        # Allow zero or more pairs of backslashes
+        # Match a double quotation mark
         end = re.search(r'(?<!\\)(?:\\\\)*"', content)
         if end:
+            # If a closing quotation mark is found,
+            # remove it and any text following it
             content = content[:end.end() - 1]
             break
     try:
+        # convert JSON escape sequences into their
+        # corresponding Python characters
         return str(json.loads('"' + content + '"'))
     except json.JSONDecodeError:
         # Regexes may contain literal backslashes such as \d.
@@ -40,18 +66,40 @@ def _generate_string(model: Small_LLM_Model, vocab: dict[int, str],
 
 def _generate_number(model: Small_LLM_Model, vocab: dict[int, str],
                      ids: list[int], integer: bool) -> float | int:
-    """Constrain each numeric token to a decimal prefix or a delimiter."""
+    """
+    Generate a number by allowing only tokens that fit its current form.
+
+    Args:
+        model: The model that scores possible next tokens.
+        vocab: Mapping used to identify digits, signs and punctuation.
+        ids: Context tokens. Each chosen numeric token is appended here.
+        integer: If true, exclude the decimal point and return an integer.
+
+    Returns:
+        An integer or float built from the tokens before a comma, closing
+        brace or the 32-token limit.
+    """
     candidates = {i: s for i, s in vocab.items()
                   if s in ('-', '.', ',', '}') or re.fullmatch('[0-9]+', s)}
     value = ''
     for _ in range(32):
         allowed = [i for i, s in candidates.items()
-                   if s.isdigit() or (s == '-' and not value)
+                   if s.isdigit()
+                   # - only at beginning
+                   or (s == '-' and not value)
+                   # decimal point only for float, only once
                    or (s == '.' and not integer and '.' not in value
+                       # ensure digits exits before decimal point
                        and value.lstrip('-').isdigit())
-                   or (s in (',', '}') and value[-1:].isdigit())]
+                   # allow number to terminate
+                   or (s in (',', '}')
+                       # terminate only after a digit
+                       and value[-1:].isdigit())]
         token = _pick_best_token(model.get_logits_from_input_ids(ids), allowed)
+
         if candidates[token] in (',', '}'):
+            # If the model selects a comma or closing brace,
+            # the number is complete
             break
         ids.append(token)
         value += candidates[token]
@@ -59,12 +107,33 @@ def _generate_number(model: Small_LLM_Model, vocab: dict[int, str],
 
 
 def _string_literals(prompt: str, names: list[str]) -> dict[str, str]:
-    """Associate quoted literals with their roles in substitution requests."""
+    """
+    Match quoted text in the prompt to string parameters.
+
+    Args:
+        prompt: The user's request, including any quoted text.
+        names: Names of the selected function's string parameters.
+
+    Returns:
+        A dictionary of values found in the prompt. A single quoted
+        value goes to the only string parameter when there is one.
+        For substitutions, the preceding words "in", "with" and "word"
+        identify the source text, replacement and whole-word pattern.
+    """
     literals: dict[str, str] = {}
-    pattern = r"""(?<!\w)(["'])(.*?)\1(?!\w)"""
+    # a regular expression that searches for text enclosed
+    # within matching single or double quotation marks
+    pattern: str = r"""(?<!\w)(["'])(.*?)\1(?!\w)"""
     matches = list(re.finditer(pattern, prompt, re.DOTALL))
+
+    # Exactly one quoted string was found in the prompt.
+    # Exactly one string parameter is required by the function
     if len(matches) == len(names) == 1:
-        return {names[0]: matches[0][2]}
+        parameter_name = names[0]
+        match = matches[0]
+        parameter_value = match.group(2)
+        return {parameter_name: parameter_value}
+
     for match in matches:
         before = prompt[:match.start()].lower().split()
         role = before[-1] if before else ''
@@ -83,7 +152,24 @@ def get_parameters(
         vocab: dict[int, str], input_ids: list[int],
         function: FunctionDefinition, prompt: str = "") -> dict[str, Any]:
     """
-    Fill schema keys in order, copying unambiguous prompt literals.
+    Fill the selected function's arguments in declaration order.
+
+    Copy numbers and quoted text from the prompt when possible. Ask the
+    model for remaining values using the arguments already filled in.
+
+    Args:
+        model: The model used to encode text and score possible tokens.
+        vocab: Mapping from token IDs to text for generating values.
+        input_ids: Context tokens, extended with each completed argument.
+        function: The definition that specifies argument names and types.
+        prompt: Original request to search for numbers and quoted text.
+
+    Returns:
+        A dictionary of argument names and typed values. Parameters
+        declared as number use floats, even for whole numbers.
+
+    Raises:
+        ValueError: If a type is unsupported or a number is invalid.
     """
 
     params: dict[str, Any] = {}
@@ -133,8 +219,22 @@ def choose_function_name(
         functions: list[FunctionDefinition]) -> FunctionDefinition:
 
     """
-    Choose the best function name based on the given context and
-    function definitions.
+    Select a function by restricting each token to the available names.
+
+    Ask the model to choose only when several tokens are possible.
+    Once a single name remains, append the rest of it directly.
+
+    Args:
+        model: The model that encodes names and scores possible tokens.
+        input_ids: Context tokens, extended with the selected name and
+            its closing quote.
+        functions: Function definitions the model can choose from.
+
+    Returns:
+        The complete definition of the selected function.
+
+    Raises:
+        ValueError: If no functions are available.
     """
     # Include the closing quote so names can be prefixes of other names.
     choices = {f.name: model.encode(json.dumps(f.name)[1:])[0].tolist()
