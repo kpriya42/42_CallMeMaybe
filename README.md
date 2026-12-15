@@ -225,6 +225,11 @@ It accepts the same `ARGS` overrides as `make run`.
 - [Python JSON encoding and decoding](https://docs.python.org/3/library/json.html)
 - [Python regular expressions](https://docs.python.org/3/library/re.html)
 
+## Challenges
+- **Understanding the subject** At first, I found it difficult to see howtokens, logits and function calling fit together. I followed a simpleaddition prompt from the input file to the expected JSON output. Thishelped me understand when the model makes a choice and when Python canfill in details from the function definition.
+- **Identifying the decoding constraints** I had to decide which tokenswere valid at each step. For function names, I kept only tokens thatcould continue an available name. For numbers, I allowed a minus signonly at the beginning and a decimal point only once, after a digit.
+- **Writing regular expressions**. Extracting quoted text became trickywhen a sentence contained several quoted strings or an apostrophe in aword like I'm. I used capturing groups to match opening and closingquotes and checked the surrounding characters to recognize apostrophes.
+- **Keeping the run under five minutes** Asking the model to predict everytoken took time. I skipped model calls when only one token was possibleand reused values I could extract directly from the prompt.
 ### AI usage
 
 Claude chat AI was used to understand the subject and terminologies like hugging face, 
